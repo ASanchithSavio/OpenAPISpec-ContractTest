@@ -1,0 +1,342 @@
+openapi: 3.0.3
+info:
+  title: User Management API - Public Test
+  description: |
+    Sample User Management API for Consumer-Driven Contract Testing Demo
+    
+    This spec is designed to be hosted on GitHub for testing remote spec loading.
+    
+    GitHub URL (replace with your actual repo):
+    https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/user-api-spec.yaml
+  version: 1.0.0
+  contact:
+    name: Provider Team
+    email: provider@example.com
+    url: https://github.com/provider-team/api-specs
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://api.example.com
+    description: Production server
+
+tags:
+  - name: Users
+    description: User management operations
+  - name: Health
+    description: Health check endpoints
+
+paths:
+  /api/users:
+    get:
+      tags:
+        - Users
+      summary: Get all users
+      description: Retrieves a paginated list of all users in the system
+      operationId: getAllUsers
+      parameters:
+        - name: page
+          in: query
+          description: Page number (0-based)
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Successfully retrieved users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+              examples:
+                TwoUsers:
+                  summary: Example with 2 users
+                  value:
+                    success: true
+                    message: "Users retrieved successfully"
+                    data:
+                      - id: 1
+                        name: "John Doe"
+                        email: "john.doe@example.com"
+                        status: "ACTIVE"
+                        createdAt: "2024-01-15T10:30:00Z"
+                      - id: 2
+                        name: "Jane Smith"
+                        email: "jane.smith@example.com"
+                        status: "ACTIVE"
+                        createdAt: "2024-01-16T14:20:00Z"
+                EmptyList:
+                  summary: Example with no users
+                  value:
+                    success: true
+                    message: "No users found"
+                    data: []
+
+  /api/users/count:
+    get:
+      tags:
+        - Users
+      summary: Get user count
+      description: Returns the total number of users in the system
+      operationId: getUserCount
+      responses:
+        '200':
+          description: Successfully retrieved user count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+              examples:
+                FourUsers:
+                  summary: Example with 4 users
+                  value:
+                    count: 4
+                    timestamp: "2024-01-20T12:00:00Z"
+
+  /api/users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Get user by ID
+      description: Retrieves a specific user by their unique identifier
+      operationId: getUserById
+      parameters:
+        - name: id
+          in: path
+          description: User ID
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              examples:
+                UserFound:
+                  summary: Example user
+                  value:
+                    success: true
+                    message: "User found"
+                    data:
+                      id: 1
+                      name: "John Doe"
+                      email: "john.doe@example.com"
+                      status: "ACTIVE"
+                      createdAt: "2024-01-15T10:30:00Z"
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NotFound:
+                  value:
+                    success: false
+                    message: "User not found with id: 999"
+                    error: "NOT_FOUND"
+
+    post:
+      tags:
+        - Users
+      summary: Create new user
+      description: Creates a new user in the system
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            examples:
+              NewUser:
+                summary: Create new user example
+                value:
+                  name: "Alice Johnson"
+                  email: "alice.johnson@example.com"
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              examples:
+                UserCreated:
+                  value:
+                    success: true
+                    message: "User created successfully"
+                    data:
+                      id: 3
+                      name: "Alice Johnson"
+                      email: "alice.johnson@example.com"
+                      status: "ACTIVE"
+                      createdAt: "2024-01-20T15:30:00Z"
+
+  /api/health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Returns API health status
+      operationId: healthCheck
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              examples:
+                Healthy:
+                  value:
+                    status: "UP"
+                    timestamp: "2024-01-20T12:00:00Z"
+                    checks:
+                      database: "UP"
+                      cache: "UP"
+
+components:
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique user identifier
+          example: 1
+        name:
+          type: string
+          description: Full name of the user
+          example: "John Doe"
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          description: User email address
+          example: "john.doe@example.com"
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, SUSPENDED]
+          description: User account status
+          example: "ACTIVE"
+        createdAt:
+          type: string
+          format: date-time
+          description: Account creation timestamp
+          example: "2024-01-15T10:30:00Z"
+
+    CreateUserRequest:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          format: email
+
+    UserResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/User'
+
+    UserListResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+
+    CountResponse:
+      type: object
+      required:
+        - count
+      properties:
+        count:
+          type: integer
+          format: int32
+          description: Total number of users
+          example: 4
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-20T12:00:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "An error occurred"
+        error:
+          type: string
+          example: "ERROR_CODE"
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN, DEGRADED]
+          example: "UP"
+        timestamp:
+          type: string
+          format: date-time
+        checks:
+          type: object
+          additionalProperties:
+            type: string
